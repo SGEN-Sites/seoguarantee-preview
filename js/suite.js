@@ -1,21 +1,17 @@
-// /services/suite: the switch between six rented boxes and one house, and the service bands that open.
-import { FX, $, $$, loop } from './site.js?v=0f19de14';
-const st = $('.su-st');
-if (st) {
-  const sec = $('.su-one'), tx = $$('.su-tx>div', sec), sw = document.createElement('button'); let one = true, used = false, px = 0, x = 0;
-  sw.type = 'button'; sw.className = 'su-sw wrap'; sw.setAttribute('role', 'switch'); sw.setAttribute('aria-label', 'One house instead of six vendors'); sw.innerHTML = '<span>Six vendors</span><i></i><span>One house</span>';
-  const set = (v) => { one = v; st.classList.toggle('one', v); sec.classList.toggle('one', v); sw.setAttribute('aria-checked', String(v)); tx.forEach((t, i) => { const on = i === +v; t.classList.toggle('is', on); t.inert = !on; }); };
-  $('.su-tx', sec).before(sw); sec.classList.add('on'); tx.forEach((t) => { const h = $('h3', t); h.innerHTML = `<span class="vh">${h.innerHTML}</span>`; }); set(!FX); requestAnimationFrame(() => requestAnimationFrame(() => st.classList.add('mv')));
-  sw.addEventListener('click', () => { used = true; set(!one); }); st.addEventListener('click', () => { used = true; set(!one); });
-  if (FX) {
-    // the first time the stage is fully in view, the boxes dock by themselves, once
-    const io = new IntersectionObserver(([e]) => { st.classList.toggle('go', e.isIntersecting); if (e.intersectionRatio > .7 && !used) { used = true; setTimeout(() => !one && sw.getAttribute('aria-checked') === 'false' && set(true), 1300); } }, { threshold: [0, .72] }); io.observe(st);
-    if (matchMedia('(hover:hover)').matches) { sec.addEventListener('pointermove', (e) => { px = e.clientX / innerWidth - .5; }, { passive: true }); loop(st, () => { if (Math.abs(px - x) > .002) { x += (px - x) * .07; st.style.setProperty('--mx', x.toFixed(4)); } }); }
-  }
-}
-// bands: one open per group. Only transforms move: every band has its full height and the next one lies on top of it
-$$('.su-bs').forEach((ul) => {
-  const li = $$('.su-bd', ul), bt = li.map((e, i) => { const h = $('h4', e), b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<span>${h.innerHTML}</span><i></i>`; h.replaceChildren(b); b.addEventListener('click', () => open(i)); return b; });
-  const open = (k) => li.forEach((e, i) => { const on = i === k; e.classList.toggle('is', on); e.style.setProperty('--dn', i > k ? 1 : 0); bt[i].setAttribute('aria-expanded', String(on)); $('.su-bd__t', e).inert = !on; });
-  ul.classList.add('on'); open(0); if (FX) requestAnimationFrame(() => requestAnimationFrame(() => ul.classList.add('mv')));
-});
+import { FX, $, $$, near, walk } from './site.js?v=a742bd60';
+// the house: the windows light up in turn until somebody reaches for one
+{ const h = $('[data-house]'), li = $$('.su-w li', h), say = $$('.su-say span', h); let k = 0, t = 0, own = true, on = false;
+  const go = (i) => { k = i; li.forEach((l, j) => l.classList.toggle('on', j === i)); say.forEach((s, j) => s.classList.toggle('on', j === i)); };
+  const tick = () => { clearTimeout(t); if (own && on && FX) t = setTimeout(() => { go((k + 1) % 6); tick(); }, 2600); };
+  li.forEach((l, i) => { const a = $('a', l); let ready = false; const take = () => { own = false; clearTimeout(t); go(i); };
+    a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') take(); }); a.addEventListener('focus', take);
+    a.addEventListener('pointerdown', (e) => { ready = e.pointerType === 'mouse' || (!own && k === i); }); a.addEventListener('click', (e) => { if (e.detail && !ready) { e.preventDefault(); take(); } }); });
+  $('.su-w', h).addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { own = true; tick(); } }); near(h, (v) => { on = v; tick(); }, '-20% 0px'); }
+// six vendors or one team: the papers fold into one plan. It shows itself once, then it is yours
+{ const g = $('.su-one__g'), d = $('.su-desk'); let touched = false; g.addEventListener('tab', (e) => { touched = true; d.classList.toggle('one', e.detail === 1); });
+  if (FX) { const o = near(d, (v) => { if (v) { o.disconnect(); setTimeout(() => { if (!touched) $$('.seg button', g)[1].click(); }, 2600); } }, '-30% 0px'); } }
+// the wall of services, and which group you are walking past
+$$('.su-sv').forEach((e) => { const p = $$('.su-sv__k p', e); walk(e, (x) => p.forEach((q, i) => q.classList.toggle('on', (x > .5 ? 1 : 0) === i))); });
+{ const m = $('[data-line]'); if (m) { if (FX) { const o = near(m, (v) => { if (v) { m.classList.add('go'); o.disconnect(); } }, '0px 0px -20% 0px'); } else m.classList.add('go'); } }
+// industries: reach for a name, see the room
+{ const li = $$('[data-ind] li'), ps = $$('.su-in__p>*'); const go = (i) => { if (li[i].classList.contains('on')) return; ps.forEach((p, j) => { p.classList.toggle('was', p.classList.contains('on')); p.classList.toggle('on', j === i); }); li.forEach((l, j) => l.classList.toggle('on', j === i)); }; li.forEach((l, i) => { l.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') go(i); }); l.addEventListener('focusin', () => go(i)); }); }

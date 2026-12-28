@@ -1,21 +1,17 @@
-// industry pages: the arch. Choosing a tooth lights it and brings its words into the middle; by mouse, touch, swipe, arrow keys or the two buttons.
-import { FX, PHONE, $, $$, clamp } from './site.js?v=0f19de14';
-for (const A of $$('[data-arch]')) {
-  const rail = $('.de-ar__v', A), tabs = $$('[role=tab]', A), pans = $$('[role=tabpanel]', A), lit = $$('.de-lit', A), now = $('[data-now]', A), N = tabs.length; let cur = 0, touched = false, moving = 0;
-  const glow = (i) => lit.forEach((l, k) => l.classList.toggle('on', k === i));
-  const centre = (i) => { const t = tabs[i], b = t.parentNode; return b.offsetLeft + t.offsetLeft + t.offsetWidth / 2 - rail.clientWidth / 2; };
-  function pick(i, { focus = false, slide = true } = {}) {
-    i = (i + N) % N; cur = i; glow(i); pans.forEach((p, k) => p.classList.toggle('on', k === i)); now.textContent = i + 1;
-    tabs.forEach((t, k) => { t.setAttribute('aria-selected', k === i); t.tabIndex = k === i ? 0 : -1; }); if (focus) tabs[i].focus({ preventScroll: true });
-    if (slide && PHONE.matches) { moving = performance.now() + 700; rail.scrollTo({ left: centre(i), behavior: FX ? 'smooth' : 'auto' }); }
-  }
-  tabs.forEach((t, i) => t.addEventListener('click', () => { touched = true; pick(i); }));
-  $('[role=tablist]', A).addEventListener('keydown', (e) => { const k = { ArrowRight: cur + 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowUp: cur - 1, Home: 0, End: N - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); touched = true; pick(k, { focus: true }); });
-  $$('[data-go]', A).forEach((b) => b.addEventListener('click', () => { touched = true; pick(cur + +b.dataset.go); }));
-  // a swipe along the row chooses the tooth that comes to rest in the middle
-  let raf = 0; rail.addEventListener('scroll', () => { if (!PHONE.matches || raf || performance.now() < moving) return; raf = requestAnimationFrame(() => { raf = 0; const w = tabs[0].offsetWidth, i = clamp(Math.round((rail.scrollLeft - centre(0)) / w), 0, N - 1); if (i !== cur) { touched = true; pick(i, { slide: false }); } }); }, { passive: true });
-  rail.addEventListener('pointerdown', () => { moving = 0; touched = true; }, { passive: true });
-  PHONE.addEventListener('change', () => { rail.scrollLeft = PHONE.matches ? centre(cur) : 0; });
-  // on arrival the light runs once around the arch and settles on the first tooth
-  if (FX && !PHONE.matches) { const o = new IntersectionObserver((es) => { if (!es.some((e) => e.isIntersecting)) return; o.disconnect(); if (touched) return; let i = 0; const run = () => { if (touched) return; if (i < N) { glow(i++); setTimeout(run, 85); } else glow(cur); }; run(); }, { threshold: .55 }); o.observe(A); }
+// /industries/dental: the kind of practice (search typed, page and category arrive), and the before and after switch
+import { FX, PHONE, $, $$, near } from './site.js?v=a742bd60';
+if (PHONE.matches) $('.de-h .scene')?.removeAttribute('data-depth');   // the phone shows another crop, without a depth map
+for (const box of $$('[data-kinds]')) {
+  const l = $('.de-k__l', box), B = $$('button', l), P = $$('.de-p', box), hl = $('.de-k__hl', l), Q = P.map((p) => $('[data-q]', p).textContent); let k = 0, t = 0;
+  const plate = () => { const b = B[k]; hl.style.cssText = `height:${b.offsetHeight}px;width:${b.offsetWidth}px;transform:translate(${b.offsetLeft}px,${b.offsetTop}px)`; };
+  const say = (el, s) => { clearTimeout(t); if (!FX) { el.textContent = s; return; } let n = 0; const go = () => { el.textContent = s.slice(0, ++n); if (n < s.length) t = setTimeout(go, 26); }; go(); };
+  const pick = (i, f) => { say($('[data-q]', P[k]), Q[k]); k = (i + B.length) % B.length; B.forEach((b, j) => b.setAttribute('aria-pressed', j === k)); P.forEach((p, j) => { p.classList.toggle('on', j === k); p.inert = j !== k; }); say($('[data-q]', P[k]), Q[k]); plate(); if (l.scrollWidth > l.clientWidth + 4) l.scrollTo({ left: B[k].offsetLeft - (l.clientWidth - B[k].offsetWidth) / 2, behavior: FX ? 'smooth' : 'auto' }); if (f) B[k].focus({ preventScroll: true }); };
+  B.forEach((b, i) => { b.addEventListener('click', () => pick(i)); b.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); pick(i + d, true); } }); });
+  P.forEach((p, j) => { p.inert = j !== 0; }); plate(); const ro = new ResizeObserver(plate); [l, ...B].forEach((e) => ro.observe(e));
+}
+for (const box of $$('[data-checks]')) {
+  const seg = $('.seg', box), B = $$('button', seg), hl = document.createElement('span'); let k = 0, own = false; hl.className = 'seg__hl'; hl.setAttribute('aria-hidden', 'true'); seg.prepend(hl);
+  const put = () => { hl.style.width = B[k].offsetWidth + 'px'; hl.style.transform = `translateX(${B[k].offsetLeft}px)`; }, pick = (i) => { k = i; B.forEach((b, j) => b.setAttribute('aria-pressed', j === k)); box.classList.toggle('fixed', k === 1); put(); };
+  B.forEach((b, i) => { b.addEventListener('click', () => { own = true; pick(i); }); b.addEventListener('keydown', (e) => { if (/Arrow(Left|Right)/.test(e.key)) { e.preventDefault(); own = true; pick(1 - k); B[k].focus(); } }); });
+  const ro = new ResizeObserver(put); [seg, ...B].forEach((e) => ro.observe(e)); let t; near($('.de-c__g', box), (v) => { clearTimeout(t); if (v && !own && FX) t = setTimeout(() => own || pick(1), 3200); }, '0px 0px -40% 0px');
 }

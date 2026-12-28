@@ -1,53 +1,47 @@
-// /industries: five rooms. Each holds still while the next one arrives: from the left, from above, through a doorway, by a turn of the house, and in two halves that meet. Without this file the rooms simply follow each other.
-import { FX, ROOT, $, $$, clamp, once, loop, loadImg } from './site.js?v=0f19de14';
-const box = $('.in-rooms'), ix = $('.in-ix', box), links = $$('a', ix), pinned = matchMedia('(min-width:1000px) and (min-height:600px) and (min-aspect-ratio:5/4)');
-const R = $$('.in-r', box).map((el) => ({ el, way: el.dataset.way, st: $('.in-st', el), pic: $('.in-pic', el), tx: $('.in-tx', el), kids: [...$('.in-tx', el).children], half: $$('.in-half', el), lip: [] }));
-const ease = (t) => t * t * (3 - 2 * t), P = R.map(() => 0); let on = false, vh = 1, hd = 72, E = 1, D = 1, w = 1, y0 = [], cur = -1, seen = -1;
-for (const r of R) { const n = { above: 1, push: 2, split: 1 }[r.way] || 0; for (let i = 0; FX && i < n; i++) { const s = document.createElement('i'); s.className = 'in-lip'; s.setAttribute('aria-hidden', 'true'); r.st.append(s); r.lip.push(s); } }
-const T = (e, t) => { if (e && e._t !== t) { e._t = t; e.style.transform = t; } }, O = (e, o) => { o = o > .995 ? '' : o.toFixed(3); if (e._o !== o) { e._o = o; e.style.opacity = o; e.classList.toggle('mute', o !== '' && +o < .02); } };
-function fit() {
-  const was = on; on = FX && pinned.matches; box.classList.toggle('on', on); vh = innerHeight; w = box.clientWidth; hd = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hd')) || 72; E = vh * .72; D = vh * .46; y0 = R.map((r) => r.el.offsetTop + box.offsetTop); seen = -1;
-  if (was && !on) for (const r of R) { r.vis = null; r.el.classList.remove('off'); r.st.style.background = ''; for (const e of [r.st, r.pic, r.tx, ...r.kids, ...r.half, ...r.lip]) { e._t = e._o = null; e.style.transform = e.style.opacity = ''; e.classList.remove('mute'); } }
-}
-/** words arrive after their room and leave as soon as the next one moves */
-const words = (r, a, n, nx) => { const o = clamp((a - .62) / .3) * (1 - clamp(n * (nx === 'push' ? 8 : 3))); O(r.tx, o); r.kids.forEach((k, i) => T(k, a < 1 ? `translate3d(0,${((1 - clamp((a - .55 - i * .06) / .33)) * 34).toFixed(1)}px,0)` : '')); };
-function draw(r, i, e, n) {   // e: how far this room has arrived, n: how far the next one has
-  const u = 1 - e, m = ease(n), next = R[i + 1]?.way; let st = '', pic = '';
-  if (r.way === 'left') pic = `translate3d(${-17 * u}%,0,0) scale(${1 + .34 * u})`;
-  if (r.way === 'above') { st = `translate3d(0,${-100 * u}%,0)`; pic = `translate3d(0,${64 * u}%,0)`; O(r.lip[0], clamp(u * 6)); }
-  if (r.way === 'push') { const a = .09 + .91 * e, b = .46 + .54 * e, k = .66 + .34 * e; st = u ? `scale(${a},${b})` : ''; pic = u ? `scale(${k / a},${k / b})` : ''; for (const l of r.lip) { T(l, `scaleX(${1 / a})`); O(l, clamp(u * 7)); } }
-  if (r.way === 'turn') st = u ? `perspective(${w * 1.5}px) translateZ(${-w * (.5 + .16 * Math.sin(e * Math.PI))}px) rotateY(${90 * u}deg) translateZ(${w / 2}px)` : '';
-  if (r.way === 'split') { T(r.half[0], u ? `translate3d(${-101 * u}%,0,0)` : ''); T(r.half[1], u ? `translate3d(${101 * u}%,0,0)` : ''); O(r.lip[0], clamp((e - .9) * 10) * clamp(1 - (P[i] - .96) * 25)); r.st.style.background = u ? 'none' : ''; }
-  if (n) { if (next === 'above') pic = `translate3d(0,${9 * m}%,0)`; if (next === 'push') pic = `scale(${1 + .42 * m})`; if (next === 'turn') st = `perspective(${w * 1.5}px) translateZ(${-w * (.5 + .16 * Math.sin(m * Math.PI))}px) rotateY(${-90 * m}deg) translateZ(${w / 2}px)`; if (next === 'split') pic = `scale(${1 + .08 * m})`; }
-  T(r.st, st); T(r.pic, pic); words(r, e, n, next);
-}
-function index(i) { if (i === cur) return; cur = i; links.forEach((a, k) => (k === i ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))); const ul = $('ul', ix), a = links[i]; if (a && ul.scrollWidth > ul.clientWidth) ul.scrollTo({ left: a.parentNode.offsetLeft - ul.offsetLeft - (ul.clientWidth - a.offsetWidth) / 2, behavior: FX ? 'smooth' : 'auto' }); }
-// ---- the ribbon turns as you scroll: 24 rendered views on a canvas laid over the still picture
-const tr = R.find((r) => r.way === 'turn'), port = matchMedia('(max-width:760px),(max-aspect-ratio:1/1)'); let fr = [], cv, cx, last = -1;
-if (FX && tr) once(tr.el, async () => { const v = port.matches ? 'p' : 'l'; fr = (await Promise.all(Array.from({ length: 24 }, (_, i) => loadImg(`${ROOT}a/in/turn/${v}${String(i).padStart(2, '0')}.webp`).catch(() => null)))).filter(Boolean); if (fr.length < 24) { fr = []; return; } cv = document.createElement('canvas'); cv.width = fr[0].naturalWidth; cv.height = fr[0].naturalHeight; cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext('2d'); }, '160% 0px');
-function turn(t) { if (!cx) return; const f = clamp(t) * 23, a = Math.floor(f), k = Math.round((f - a) * 8) / 8, id = a + k; if (id === last) return; last = id; cx.globalAlpha = 1; cx.drawImage(fr[a], 0, 0); if (k && fr[a + 1]) { cx.globalAlpha = k; cx.drawImage(fr[a + 1], 0, 0); } if (!cv.isConnected) tr.pic.append(cv); }
-function frame() {
-  const s = scrollY + hd; let i = 0;
-  if (on) {
-    R.forEach((r, k) => { const goal = k ? clamp((s - y0[k]) / E) : clamp((s + vh - hd - y0[0]) / (vh - hd)); P[k] += (goal - P[k]) * .2; if (Math.abs(goal - P[k]) < .0008) P[k] = goal; if (k && P[k] > .5) i = k; });
-    R.forEach((r, k) => { const n = k < 4 ? P[k + 1] : 0, p = r.way === 'push' ? clamp((P[k] - .14) / .86) : P[k], vis = (!k || p > .001) && n < .999; if (r.vis !== vis) { r.vis = vis; r.el.classList.toggle('off', !vis); } if (vis) draw(r, k, ease(p), n); });
-    links.forEach((a, k) => { const f = clamp(k < i ? 1 : k > i ? 0 : (s - y0[k] - (k ? E * .5 : 0)) / (D + E * (k && k < 4 ? 1 : .5))).toFixed(3); if (a._f !== f) { a._f = f; a.style.setProperty('--f', f); } });
-    if (tr.vis) { const k = R.indexOf(tr); turn((s - y0[k]) / (E + D)); }
-  } else {
-    const line = scrollY + vh * .45; R.forEach((r, k) => { if (line >= y0[k]) i = k; });
-    for (const r of R) { const b = r.pic.getBoundingClientRect(); if (b.bottom < -40 || b.top > vh + 40) continue; const e = ease(clamp((vh - b.top) / (vh * .62))), u = 1 - e, im = r.pic.firstElementChild; way(r, im, u); if (r === tr) turn((vh - b.top) / (vh + b.height * .55)); }
-    links.forEach((a, k) => a.style.setProperty('--f', k === i ? 1 : 0));
-  }
-  index(i);
-}
-/** the same five ways in, for one picture at a time on a small screen */
-function way(r, im, u) {
-  if (r.way === 'left') T(im, `translate3d(${-22 * u}%,0,0) scale(${1 + .44 * u})`);
-  if (r.way === 'above') T(im, `translate3d(0,${-38 * u}%,0) scale(${1 + .1 * u})`);
-  if (r.way === 'push') T(im, `scale(${1.55 - .55 * (1 - u)})`);
-  if (r.way === 'split') { T(r.half[0], `translate3d(${-60 * u}%,0,0)`); T(r.half[1], `translate3d(${60 * u}%,0,0)`); }
-}
-// rooms that are not on show stay readable for screen readers and reachable with Tab; the room then comes to rest by itself
-if (FX) { R.forEach((r, k) => r.el.addEventListener('focusin', (e) => { if (on && e.target.matches(':focus-visible') && (P[k] < .98 || (k < 4 && P[k + 1] > .02))) scrollTo({ top: y0[k] - hd + (k ? E : 0), behavior: 'instant' }); }));
-  fit(); let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(fit, 120); }); addEventListener('load', fit); new ResizeObserver(() => { y0 = R.map((r) => r.el.offsetTop + box.offsetTop); }).observe(document.body); loop(box, frame); }
-else { const o = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) index(R.findIndex((r) => r.el === e.target)); }, { rootMargin: '-45% 0px -50% 0px' }); R.forEach((r) => o.observe(r.el)); }
+// /industries: the wall of trades, the clients behind the names, the city of offices, the eleven searches
+import { FX, PHONE, ROOT, $, $$, clamp, near, once } from './site.js?v=a742bd60';
+// one phrase typed once
+const say = (el, s) => { clearTimeout(el._t); if (!FX) { el.textContent = s; return; } let n = 0; const go = () => { el.textContent = s.slice(0, ++n); if (n < s.length) el._t = setTimeout(go, 34); }; el.textContent = '\u200b'; go(); };
+
+// ---- the wall. Wide: one trade is open and the row travels to it. Phone: a swipe row, the switch above follows
+{ const box = $('[data-wall]'), row = $('.in-w', box), P = $$('.in-p', row), seg = $('.seg', box), B = $$('button', seg), hl = document.createElement('span'); hl.className = 'seg__hl'; hl.setAttribute('aria-hidden', 'true'); seg.prepend(hl);
+  let k = 0, id = 0, busy = 0; const Q = P.map((p) => $('[data-q]', p).textContent);
+  // the switch fades out on the side where more trades wait
+  const edge = () => { const x = seg.scrollLeft, r = seg.scrollWidth - seg.clientWidth - x; seg.style.setProperty('--l', Math.min(56, Math.max(0, x)) + 'px'); seg.style.setProperty('--r', Math.min(56, Math.max(0, r)) + 'px'); }; seg.addEventListener('scroll', edge, { passive: true });
+  const plate = () => { edge(); hl.style.width = B[k].offsetWidth + 'px'; hl.style.transform = `translateX(${B[k].offsetLeft}px)`; const l = B[k].offsetLeft - (seg.clientWidth - B[k].offsetWidth) / 2; seg.scrollTo({ left: l, behavior: FX ? 'smooth' : 'auto' }); };
+  const mode = () => { row.classList.toggle('sw', PHONE.matches); P.forEach((p, i) => { $('.in-p__i', p).inert = !PHONE.matches && i !== k; }); plate(); };
+  const travel = (to) => { cancelAnimationFrame(id); const from = row.scrollLeft; if (!FX) { row.scrollLeft = to; return; } const t0 = performance.now(), run = (t) => { const p = clamp((t - t0) / 620), e = 1 - Math.pow(1 - p, 4); row.scrollLeft = from + (to - from) * e; if (p < 1) id = requestAnimationFrame(run); }; id = requestAnimationFrame(run); };
+  const pick = (i, by) => { const was = k; k = (i + P.length) % P.length; P.forEach((p, j) => { p.classList.toggle('on', j === k); $('.in-p__v', p).setAttribute('aria-expanded', PHONE.matches || j === k); }); B.forEach((b, j) => b.setAttribute('aria-pressed', j === k)); mode(); if (was !== k && !PHONE.matches) say($('[data-q]', P[k]), Q[k]); if (by === 'scroll') return;
+    if (PHONE.matches) { busy = 1; clearTimeout(row._b); row._b = setTimeout(() => { busy = 0; }, 700); row.scrollTo({ left: P[k].offsetLeft - (row.clientWidth - P[k].offsetWidth) / 2, behavior: FX ? 'smooth' : 'auto' }); return; }
+    const c = getComputedStyle(row), W = parseFloat(getComputedStyle($('.in-p__v', P[k ? 0 : 1])).getPropertyValue('width')), closed = Math.min(...P.map((p) => $('.in-p__v', p).offsetWidth)), pad = parseFloat(c.paddingLeft), open = $('.in-p__c', P[k]).offsetWidth + closed * 1.28, x = pad + k * (closed + 14); travel(Math.max(0, x + open / 2 - row.clientWidth / 2)); };
+  B.forEach((b, i) => { b.addEventListener('click', () => pick(i)); b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); pick(i + d); B[k].focus({ preventScroll: true }); } }); });
+  P.forEach((p, i) => $('.in-p__v', p).addEventListener('click', () => pick(i)));
+  let raf = 0; row.addEventListener('scroll', () => { if (!PHONE.matches || busy) return; raf ||= requestAnimationFrame(() => { raf = 0; const m = row.scrollLeft + row.clientWidth / 2; let b = 0, d = 1e9; P.forEach((p, i) => { const x = Math.abs(p.offsetLeft + p.offsetWidth / 2 - m); if (x < d) { d = x; b = i; } }); if (b !== k) pick(b, 'scroll'); }); }, { passive: true });
+  const hash = () => { const i = P.findIndex((p) => '#' + p.id === location.hash); if (i < 0) return; pick(i); requestAnimationFrame(() => scrollTo({ top: Math.max(0, seg.getBoundingClientRect().top + scrollY - 100), behavior: 'instant' })); };
+  mode(); PHONE.addEventListener('change', () => pick(k)); const ro = new ResizeObserver(plate); [seg, ...B].forEach((e) => ro.observe(e)); addEventListener('hashchange', hash); hash(); addEventListener('load', () => location.hash && setTimeout(hash, 60)); }
+
+// ---- clients: the window shows the website of the name you point at; left alone it goes through them
+{ const box = $('[data-cl]'), A = $$('[data-s]', box), f = $('.in-c__f', box), im = $('.win__v img', f), bar = $('.win__b span', f); let k = 0, t = 0, vis = false, held = false;
+  const show = (i) => { k = (i + A.length) % A.length; const a = A[k], s = a.dataset.s; A.forEach((x) => x.classList.toggle('on', x === a)); f.classList.add('sw'); const n = new Image(); n.onload = () => setTimeout(() => { const w = $('.win', f); w.classList.remove('run'); $('source', f)?.remove(); im.removeAttribute('sizes'); im.srcset = ''; im.src = n.src; im.width = n.naturalWidth; im.height = n.naturalHeight; im.alt = `The website of ${a.textContent} today`; bar.textContent = a.textContent; f.classList.remove('sw'); requestAnimationFrame(() => FX && w.classList.add('run')); }, FX ? 180 : 0); n.src = `${ROOT}a/sites/${s}-${innerWidth * devicePixelRatio > 1100 ? 1440 : 720}.webp`; };
+  const next = () => { clearTimeout(t); if (FX && vis && !held) t = setTimeout(() => { show(k + 1); next(); }, 4600); };
+  A[0].classList.add('on'); A.forEach((a, i) => { a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { held = true; if (i !== k) show(i); } }); a.addEventListener('focus', () => { held = true; if (i !== k) show(i); }); a.addEventListener('pointerleave', () => { held = false; next(); }); a.addEventListener('blur', () => { held = false; next(); }); });
+  near(f, (v) => { vis = v; next(); }, '0px 0px -20% 0px'); }
+
+// ---- one light for each office: a city seen from above, streets running to the horizon
+{ const box = $('[data-crowd]'), cv = $('canvas', box), g = cv.getContext('2d'), M = 136650, tabs = $('[data-tabs]', box), N = $$('[data-n]', box), V = N.map((b) => +b.dataset.n); let ix, co, W, Hh, s, cur = 0, raf = 0, ready = false;
+  const rnd = (() => { let a = 7; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })();
+  const lay = () => { const r = cv.getBoundingClientRect(), q = Math.min(devicePixelRatio, Math.sqrt(2.4e6 / (r.width * r.height))); W = cv.width = Math.round(r.width * q); Hh = cv.height = Math.round(r.height * q); s = Math.max(1, Math.round(Math.sqrt(W * Hh / M * .17))); ix = new Uint32Array(M); co = new Uint32Array(M);
+    // straight down on a city: two quarters with streets in different directions, a dark river between them, brighter round the centres
+    const C = [[255, 206, 104], [255, 232, 184], [255, 172, 52], [190, 152, 255], [140, 98, 255], [255, 255, 255]], k = Math.min(r.width, 1100) * q, st = [44, 60].map((n) => { const l = []; for (let x = -1.4; x < 1.4;) { l.push([x, rnd() < .16 ? 1 : 0]); x += .5 / n + rnd() * 1.3 / n; } return l; }), near2 = (l, v) => l.reduce((b, x) => (Math.abs(x[0] - v) < Math.abs(b[0] - v) ? x : b)), river = (x) => .13 * Math.sin(x * 4.2 + .7) + .3 * x - .02, hub = [[0, 0, .34], [-.46, -.1, .2], [.5, .07, .24], [.26, -.17, .13], [-.25, .19, .14]];
+    for (let i = 0; i < M; i++) { let px, py, f, on; for (let t = 0; t < 7; t++) { let x = (rnd() - .5) * W / k, y = (rnd() - .5) * Hh / k; const e = y - river(x), up = e < 0 ? 0 : 1, an = up ? -.24 : .36, ca = Math.cos(an), sa = Math.sin(an); f = 0; for (const h of hub) f = Math.max(f, Math.exp(-((x - h[0]) ** 2 + (y - h[1]) ** 2 * 1.6) / (h[2] * h[2]))); if (Math.abs(e) < .017 && rnd() < .97) continue; if (rnd() > .24 + f * .9) continue;
+        let a = x * ca + y * sa, b = -x * sa + y * ca; on = 0; if (rnd() < .66) { const v = rnd() < .5, l = st[v ? 0 : 1], g0 = near2(l, v ? a : b), j = (rnd() + rnd() - 1) * (g0[1] ? .0042 : .0018); if (v) a = g0[0] + j; else b = g0[0] + j; on = g0[1] ? 2 : 1; } x = a * ca - b * sa; y = a * sa + b * ca; px = W / 2 + x * k; py = Hh * .56 + y * k; if (px >= 0 && px < W - s && py >= 0 && py < Hh - s) break; }
+      if (!(px >= 0 && px < W - s)) px = rnd() * (W - s - 1); if (!(py >= 0 && py < Hh - s)) py = rnd() * (Hh - s - 1); ix[i] = (py | 0) * W + (px | 0); const c = C[rnd() < (on ? .82 : .4) ? (rnd() * 3) | 0 : 3 + ((rnd() * 3) | 0)], a = Math.min(1, .16 + rnd() * .34 + f * .4 + on * .13) * 255; co[i] = ((a | 0) << 24) | (c[2] << 16) | (c[1] << 8) | c[0]; } ready = true; draw(cur); };
+  const draw = (n) => { if (!ready) return; const im = g.createImageData(W, Hh), d = new Uint32Array(im.data.buffer); for (let i = 0; i < n; i++) { const p = ix[i], c = co[i]; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) d[p + y * W + x] = c; } g.putImageData(im, 0, 0); };
+  const to = (k) => { cancelAnimationFrame(raf); const a = cur, b = V[k], t0 = performance.now(); if (!FX) { cur = b; draw(b); return; } const run = (t) => { const p = clamp((t - t0) / 1300), e = p * p * (3 - 2 * p); cur = Math.round(a + (b - a) * e); draw(cur); N[k].textContent = cur.toLocaleString('en-US'); if (p < 1) raf = requestAnimationFrame(run); }; raf = requestAnimationFrame(run); };
+  let k = 0; once(box, () => { lay(); let w = innerWidth; addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; lay(); } }); }, '60% 0px'); once(cv, () => { if (!ready) lay(); to(k); }, '0px 0px -12% 0px'); tabs.addEventListener('tab', (e) => { k = e.detail; to(k); }); }
+
+// ---- eleven real searches
+{ const box = $('[data-el]'), B = $$('.in-j__l button', box), q = $('.in-j__q span', box), w = $('.in-j__w', box); let k = 0, t = 0, own = false;
+  const pick = (i) => { k = (i + B.length) % B.length; B.forEach((b, j) => b.setAttribute('aria-pressed', j === k)); say(q, B[k].dataset.q); w.textContent = B[k].dataset.w; };
+  B.forEach((b, i) => { b.addEventListener('click', () => { own = true; clearTimeout(t); pick(i); }); b.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); own = true; pick(i + d); B[k].focus(); } }); });
+  near(box, (v) => { clearInterval(t); if (v && !own && FX) t = setInterval(() => own ? clearInterval(t) : pick(k + 1), 3600); }, '0px 0px -30% 0px'); }

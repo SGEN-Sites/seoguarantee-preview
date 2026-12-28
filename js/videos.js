@@ -1,42 +1,39 @@
-// /videos: the screening room. The chosen cover hangs on the rendered screen and lights the hall; Play runs the real video there, and the light follows the film
-import { ROOT, FX, PHONE, $, $$, clamp, loop } from './site.js?v=0f19de14';
-const R = $('[data-screening]'), scr = $('.vi-r__s', R), box = $('[data-cover]', R), play = $('[data-play]', R), T = $$('.vi-r__t button', R), L = T.map((b) => { const [slug, title, len, group] = b.dataset.v.split('|'); return { slug, title, len, group }; });
-const glow = $('.vi-r__g', R).getContext('2d'), floor = $('.vi-r__f', R).getContext('2d'), tiny = document.createElement('canvas').getContext('2d'); tiny.canvas.width = 14; tiny.canvas.height = 8;
-let cur = 0, vid = null, tok = 0;
-// the picture is reduced to a few points of light, then thrown large on the wall and upside down on the seats
-function light(src) {
-  try { tiny.imageSmoothingQuality = 'high'; tiny.drawImage(src, 0, 0, 14, 8); } catch { return; }
-  for (const g of [glow, floor]) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; }
-  glow.clearRect(0, 0, 96, 54); glow.drawImage(tiny.canvas, 8, 4, 80, 46);
-  floor.save(); floor.clearRect(0, 0, 96, 30); floor.translate(0, 30); floor.scale(1, -1); floor.drawImage(tiny.canvas, 0, 3, 14, 5, 0, 0, 96, 30); floor.restore();
+// /videos: the cinema. Choosing a title opens the curtain on another film; play turns the spotlights down and runs it on the screen
+import { ROOT, FX, $, $$, near } from './site.js?v=a742bd60';
+
+const room = $('[data-room]');
+if (room) {
+  const scr = $('[data-screen]', room), bs = $$('.vi-r__f button', room), row = $('.vi-r__f', room), play = $('[data-play]', room), g = $('.vi-r__g', room), ctx = g.getContext('2d'); let k = 0, vid = null, tick = 0;
+  const show = (i) => bs[i].scrollIntoView && row.scrollTo({ left: bs[i].offsetLeft - row.clientWidth * .3, behavior: FX ? 'smooth' : 'auto' });
+  const lights = () => { clearInterval(tick); room.classList.remove('play'); if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); vid.remove(); vid = null; } };
+  const go = (i) => {
+    if (i === k && !vid) return; lights(); k = i; const b = bs[i], d = b.dataset, n = document.createElement('div'), im = new Image(); n.className = 'vi-r__i new'; im.alt = d.v === 'intro' ? 'James Compton beside a lake in Las Vegas' : `James Compton in the video ${d.t}`; im.width = 1280; im.height = 720;
+    im.src = d.i ? `${ROOT}a/g8/intro-1920.avif` : `${ROOT}a/vt/${d.v}-1280.avif`; im.onerror = () => { im.onerror = null; im.src = `${ROOT}a/${d.i || `vt/${d.v}-640.webp`}`; }; n.append(im);
+    const put = () => { if (k !== i || n.isConnected) return; const was = $$('.vi-r__i', scr); was.forEach((x) => x.classList.add('out')); if (was.length) was.at(-1).after(n); else scr.prepend(n); setTimeout(() => was.forEach((x) => x.remove()), FX ? 720 : 0); }; im.decode().then(put, put);
+    bs.forEach((x, j) => x.setAttribute('aria-pressed', j === i)); $('[data-title]', room).textContent = d.t; $('[data-sub]', room).textContent = d.g; $('[data-len]', room).textContent = d.l; play.href = `${ROOT}a/v/${d.v}.mp4`; show(i);
+  };
+  bs.forEach((b, i) => b.addEventListener('click', () => go(i)));
+  $$('[data-step]', room).forEach((b) => b.addEventListener('click', () => go((k + +b.dataset.step + bs.length) % bs.length)));
+  row.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = (k + d + bs.length) % bs.length; go(n); bs[n].focus({ preventScroll: true }); });
+  play.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey) return; e.preventDefault(); if (vid) return; vid = document.createElement('video'); Object.assign(vid, { controls: true, playsInline: true, src: play.href }); vid.setAttribute('aria-label', bs[k].dataset.t); scr.append(vid); room.classList.add('play'); vid.focus({ preventScroll: true }); vid.addEventListener('ended', () => { lights(); play.focus({ preventScroll: true }); }); vid.play().catch(() => {});
+    // the film throws its colours on the seats
+    if (FX) tick = setInterval(() => { try { ctx.save(); ctx.translate(0, 27); ctx.scale(1, -1); ctx.drawImage(vid, 0, 0, 48, 27); ctx.restore(); } catch { clearInterval(tick); } }, 160);
+  });
+  near(room, (on) => { if (!on && vid) vid.pause(); }, '0px');
+  // drag the row of films with the mouse
+  if (matchMedia('(pointer:fine)').matches) { let x0 = 0, s0 = 0, d = 0, mv = 0; row.addEventListener('pointerdown', (e) => { d = 1; mv = 0; x0 = e.clientX; s0 = row.scrollLeft; }); addEventListener('pointermove', (e) => { if (!d) return; mv = Math.max(mv, Math.abs(e.clientX - x0)); if (mv > 5) row.scrollLeft = s0 - (e.clientX - x0); }); addEventListener('pointerup', () => { d = 0; }); row.addEventListener('click', (e) => { if (mv > 6) { e.stopPropagation(); mv = 0; } }, true); row.addEventListener('dragstart', (e) => e.preventDefault()); }
 }
-const pictureOf = (slug, title) => { const p = document.createElement('picture'); p.innerHTML = `<source type="image/avif" srcset="${ROOT}a/thumbs/${slug}-640.avif 640w, ${ROOT}a/thumbs/${slug}-1280.avif 1280w" sizes="${PHONE.matches ? '94vw' : 'max(53vw, 93vh)'}"><img alt="" src="${ROOT}a/thumbs/${slug}-640.webp" decoding="async">`; $('img', p).alt = 'Cover of the video ' + title; return p; };
-async function choose(k, keep) {
-  k = (k + L.length) % L.length; const v = L[k], t = ++tok, was = vid; cur = k;
-  T.forEach((b, i) => b.setAttribute('aria-pressed', i === k)); $('[data-title]', R).textContent = v.title; $('[data-sub]', R).textContent = `${v.group}, ${k + 1} of ${L.length}`; $('[data-len]', R).textContent = v.len; play.href = `${ROOT}a/v/${v.slug}.mp4`; play.setAttribute('aria-label', `Play ${v.title}, ${v.len}`);
-  if (was) { if (keep) return start(); stop(); }
-  const p = pictureOf(v.slug, v.title), im = $('img', p); if (FX) p.style.opacity = 0; box.append(p); await im.decode().catch(() => {}); if (t !== tok) { p.remove(); return; }
-  light(im); const old = [...box.children].filter((c) => c !== p); p.style.opacity = '';
-  if (FX) p.animate([{ opacity: 0, transform: 'scale(1.045)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.then(() => old.forEach((o) => o.remove()), () => {}); else old.forEach((o) => o.remove());
+
+// web design: the chosen film runs silently in the preview, with sound in the large window
+const list = $('[data-list]');
+if (list) {
+  const bs = $$('.vi-l__c button', list), ps = $$('.vi-l__p>div', list), hl = $('.vi-l__hl', list); let k = 0, seen = false, v = null, t = 0;
+  const plate = () => { hl.style.transform = `translateY(${bs[k].offsetTop}px)`; hl.style.height = bs[k].offsetHeight + 'px'; };
+  const quiet = () => { clearTimeout(t); if (v) { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); v = null; } };
+  const run = () => { quiet(); if (!FX || !seen || navigator.connection?.saveData) return; const i = k; t = setTimeout(() => { if (i !== k || !seen) return; v = document.createElement('video'); Object.assign(v, { muted: true, playsInline: true, preload: 'auto' }); const from = 7;   // past the opening title
+    v.addEventListener('loadedmetadata', () => { v.currentTime = from; }, { once: true }); v.addEventListener('ended', () => { v.currentTime = from; v.play().catch(() => {}); }); v.setAttribute('aria-hidden', 'true'); v.tabIndex = -1; v.style.opacity = 0; v.addEventListener('timeupdate', () => { if (v && v.currentTime > from) v.style.opacity = 1; }); v.src = `${ROOT}a/v/${bs[i].dataset.v}.mp4`; ps[i].querySelector('picture').after(v); v.play().catch(() => {}); }, 900); };
+  const go = (i) => { k = i; bs.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); ps.forEach((p, j) => { p.classList.toggle('on', j === i); p.inert = j !== i; }); plate(); run(); };
+  bs.forEach((b, i) => { b.addEventListener('click', () => go(i)); b.addEventListener('keydown', (e) => { const d = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!d) return; e.preventDefault(); const n = (k + d + bs.length) % bs.length; go(n); bs[n].focus(); }); });
+  go(0); new ResizeObserver(plate).observe(list); near($('.vi-l__p', list), (on) => { seen = on; on ? run() : quiet(); }, '0px 0px -30% 0px');
 }
-function stop() { if (!vid) return; vid.pause(); vid.removeAttribute('src'); vid.load(); vid.remove(); vid = null; R.classList.remove('play'); play.hidden = false; }
-function start() {
-  const v = L[cur];
-  // a very small screen would make a very small film: use the shared window there
-  if (scr.getBoundingClientRect().width < 290) { stop(); const a = document.createElement('a'); a.href = play.href; a.dataset.video = v.slug; a.dataset.title = v.title; document.body.append(a); a.click(); a.remove(); return; }
-  if (!vid) { vid = document.createElement('video'); vid.controls = true; vid.playsInline = true; vid.preload = 'auto'; vid.addEventListener('ended', () => { const k = cur; stop(); choose(k); play.focus({ preventScroll: true }); }); scr.append(vid); }
-  vid.setAttribute('aria-label', v.title); vid.poster = `${ROOT}a/thumbs/${v.slug}-640.webp`; vid.src = `${ROOT}a/v/${v.slug}.mp4`; R.classList.add('play'); play.hidden = true; vid.play().catch(() => {}); vid.focus({ preventScroll: true });
-}
-play.addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); start(); });
-$$('[data-go]', R).forEach((b) => b.addEventListener('click', () => choose(cur + +b.dataset.go, true)));
-T.forEach((b, i) => b.addEventListener('click', () => choose(i, true)));
-$('.vi-r__n', R).addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault(); choose(cur + d, true); if (T.includes(document.activeElement)) T[cur].focus(); });
-// swipe on the screen
-let sx = null, sy = 0; scr.addEventListener('touchstart', (e) => { if (vid) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-scr.addEventListener('touchend', (e) => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); choose(cur + (dx < 0 ? 1 : -1)); } });
-// first light, then the light of the running film ten times a second
-{ const im = $('img', box), go = () => light(im); im.complete && im.naturalWidth ? go() : im.addEventListener('load', go, { once: true }); }
-let last = 0; loop(R, (t) => { if (vid && !vid.paused && vid.readyState > 1 && t - last > 90) { last = t; light(vid); } });
-// leaving the room pauses the film; a video in the shared window does too
-new IntersectionObserver((es) => { if (vid && !es[es.length - 1].isIntersecting && document.pictureInPictureElement !== vid) vid.pause(); }).observe(R);
-document.addEventListener('click', (e) => { if (vid && e.target.closest('[data-video]')) vid.pause(); }, true);

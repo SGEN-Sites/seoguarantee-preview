@@ -1,5 +1,5 @@
-// homepage: the flight, the three exhibits, the facade, the house, the towers, the reviews and the lamp
-import { ROOT, FX, PHONE, $, $$, clamp, near, once, loop, loadImg, depth } from './site.js?v=0f19de14';
+// homepage, version 2: the flight, one search in three places, the intro film, the services, the wall, the reviews, the towers, the questions, the magazine
+import { ROOT, FX, PHONE, $, $$, clamp, near, once, loop, loadImg, progress } from './site.js?v=a742bd60';
 const ph = () => PHONE.matches, A = ROOT + 'a/', two = (n) => String(n).padStart(2, '0'), idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 600 }) : setTimeout(f, 60));
 const ready = (f) => (document.readyState === 'complete' ? setTimeout(f, 60) : addEventListener('load', () => setTimeout(f, 60)));
 const ease = (t) => t * t * (3 - 2 * t);
@@ -13,15 +13,15 @@ function fit(cv, max = 1.8e6) { const r = cv.getBoundingClientRect(), q = Math.m
 function cover(c, m, px, py, z = 1) { const W = c.canvas.width, H = c.canvas.height, s = Math.max(W / m.naturalWidth, H / m.naturalHeight) * z, w = m.naturalWidth * s, h = m.naturalHeight * s; c.drawImage(m, (W - w) * px, (H - h) * py, w, h); }
 const play = (c, f, px, py, z) => { c.globalAlpha = 1; cover(c, f[0], px, py, z); if (f[1] && f[2] > .02) { c.globalAlpha = f[2]; cover(c, f[1], px, py, z); c.globalAlpha = 1; } };
 
-// 1 ---- the flight up the ten results and through the page frame
+// 1 ---- the flight up the ten results and through the frame of the 1
 const fly = $('[data-fly]');
 if (fly && FX) {
-  const cv = $('canvas', fly), c = cv.getContext('2d', { alpha: false }), txt = $('.fly__x', fly), sh = $('.fly__sh', fly), veil = $('.fly__v', fly), list = $('.fly__c', fly), caps = $$('li', list), num = $('.fly__n b', fly), plate = $('.fly__n', fly), n = ph() ? 44 : 60, dir = ph() ? 'fp' : 'fl', im = $('.fly__pic img', fly);
+  const cv = $('canvas', fly), c = cv.getContext('2d', { alpha: false }), txt = $('.fly__x', fly), sh = $('.fly__sh', fly), veil = $('.fly__v', fly), list = $('.fly__c', fly), caps = $$('li', list), num = $('.fly__n b', fly), plate = $('.fly__n', fly), im = $('.fly__pic img', fly); let n = 60;
   const hello = $('.fly__w', fly), hi = $$('span', hello);
-  let fr = null, p = -1, q = 0, ff = 0, dirty = true, cap = -2, pos = 0; const [ox, oy] = getComputedStyle(im).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+  let fr = null, p = -1, q = 0, ff = 0, dirty = true, cap = -2, pos = 0, ox = .5, oy = .5; const where = () => { [ox, oy] = getComputedStyle(im).objectPosition.split(' ').map((v) => parseFloat(v) / 100); }; where();
   const goal = () => { const r = fly.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight)); };
-  ready(() => { fr = frames(n, (i) => `${A}hero/${dir}/${two(i)}.webp`, [0]); fr.onadd = () => (dirty = true); });
-  new ResizeObserver(() => { if (fit(cv, 2.4e6)) dirty = true; }).observe(cv);
+  const film = () => { const d = ph() ? 'fp' : 'fl'; n = ph() ? 44 : 60; const f = frames(n, (i) => `${A}hero2/${d}/${two(i)}.webp`, [0]); f.onadd = () => { if (f === fr) dirty = true; }; fr = f; where(); dirty = true; }; n = ph() ? 44 : 60; ready(film); PHONE.addEventListener('change', film); // turning a tablet brings the film for that shape
+  new ResizeObserver(() => { where(); if (fit(cv, 2.4e6)) dirty = true; }).observe(cv);
   loop(fly, () => {
     const g = goal(); if (p < 0) p = g; const d = g - p, rest = Math.abs(d) < .0004; p += rest ? d : d * .16;
     const f = clamp(p / .80) * (n - 1), to = rest ? Math.round(f) : f, df = to - ff; if (p === q && !dirty && !df) return; q = p; ff = Math.abs(df) > 1.2 || Math.abs(df) < .03 ? to : ff + df * (rest ? .2 : .6); // at rest the film stops on one whole frame
@@ -31,64 +31,82 @@ if (fly && FX) {
     const k = p < .12 ? -1 : p < .3 ? 0 : p < .48 ? 1 : p < .66 ? 2 : -1; plate.classList.toggle('on', p > .09 && p < .66); if (k !== cap) { cap = k; caps.forEach((x, i) => x.classList.toggle('on', i === k)); list.classList.toggle('on', k >= 0); }
     const r = 10 - Math.round(clamp((p - .03) / .42) * 9); if (r !== pos) { pos = r; num.textContent = r; }
     veil.style.opacity = ease(clamp((p - .70) / .30)) * .62; dirty = false;
-    const w = clamp((p - .76) / .195), o = ease(clamp(w / .3)); hello.style.opacity = o; hello.style.visibility = o ? 'visible' : 'hidden'; hello.style.transform = `translateY(-50%) scale(${.8 + w * .3})`; hi.forEach((s, i) => (s.style.transform = `translateX(${(i ? 1 : -1) * (1 - ease(clamp(w / .5))) * 34}%)`)); // through the glass: the two halves of the greeting close up
+    const w = clamp((p - .76) / .195), o = ease(clamp(w / .3)); hello.style.opacity = o; hello.style.visibility = o ? 'visible' : 'hidden'; hello.style.transform = `translateY(-50%) scale(${.8 + w * .3})`; hi.forEach((s, i) => (s.style.transform = `translateX(${(i ? 1 : -1) * (1 - o) * 13}%)`)); // through the frame: the two halves of the greeting close up
   });
 }
 
-// 2 ---- three exhibits: they turn a little with the page and all the way with a finger or the mouse
-for (const el of $$('[data-ex]')) once(el, () => {
-  const m = ph(), t = m && innerWidth > 760, n = m ? 13 : 25, k = el.dataset.ex, cv = document.createElement('canvas'), c = cv.getContext('2d'), fr = frames(n, (i) => `${A}ex/${k}/${t ? 't/' : m ? 'm/' : ''}${two(i)}.webp`, [m ? 6 : 12], 3); cv.setAttribute('aria-hidden', 'true'); el.append(cv);
-  let drag = null, off = 0, v = 0, x = -1, dirty = true; fr.onadd = () => (dirty = true); new ResizeObserver(() => { if (fit(cv, t ? 1.3e6 : 9e5)) dirty = true; }).observe(cv);
-  el.addEventListener('pointerdown', (e) => { drag = [e.clientX, off]; el.setPointerCapture(e.pointerId); }); el.addEventListener('pointermove', (e) => { if (drag) off = drag[1] + (e.clientX - drag[0]) / el.offsetWidth * 1.5; else if (e.pointerType === 'mouse') v = ((e.clientX - el.getBoundingClientRect().left) / el.offsetWidth - .5) * .34; }); for (const t of ['pointerup', 'pointercancel']) el.addEventListener(t, () => (drag = null)); el.addEventListener('pointerleave', () => { v = 0; });
-  loop(el, () => { const r = el.getBoundingClientRect(), s = FX ? clamp((innerHeight - r.top) / (innerHeight + r.height)) : .5; if (!drag) off *= .985; const g = clamp(.12 + s * .76 + off + v); if (x < 0) x = g; x += (g - x) * .14; if (Math.abs(g - x) < .0006 && !dirty) return; const a = fr.at(x * (n - 1)); if (!a) return; c.clearRect(0, 0, cv.width, cv.height); const f = a[1] && a[2] > .5 ? a[1] : a[0]; c.drawImage(f, 0, 0, cv.width, cv.height); el.classList.add('live'); dirty = false; });
-}, '70% 0px');
-
-// a list that changes by itself while it is on screen, and stops for a while when somebody takes over
-function auto(el, n, wait, show) { let i = 0, on = false, t = 0; const go = (k, by) => { i = (k + n) % n; show(i, by); arm(by ? 9000 : 0); }, arm = (extra = 0) => { clearTimeout(t); if (on && FX) t = setTimeout(() => go(i + 1), wait(i) + extra); }; near(el, (v) => { on = v; el.classList.toggle('run', v && FX); arm(); }, '-25% 0px'); el.addEventListener('focusin', () => clearTimeout(t)); el.addEventListener('focusout', () => arm(2000)); return { go: (k) => go(k, true), step: (d) => go(i + d, true) }; }
-const swipe = (el, f) => { let s = null; el.addEventListener('pointerdown', (e) => { s = [e.clientX, e.clientY]; }); el.addEventListener('pointerup', (e) => { if (!s) return; const x = e.clientX - s[0], y = e.clientY - s[1]; s = null; if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.4) f(x < 0 ? 1 : -1); }); el.style.touchAction = 'pan-y'; };
-
-// 3 ---- the facade: the next client drops down the screen behind a bright edge, the search types itself
-const fa = $('[data-fa]');
-if (fa) {
-  const im = $$('.fa__s img', fa), ds = $$('.fa__d', fa), tk = $$('.fa__t a', fa), edge = $('.fa__e', fa), low = $('.fa__m img', fa); let cur = 0, tid = 0;
-  const get = (i) => { const x = im[(i + im.length) % im.length]; if (x.dataset.src) { x.src = x.dataset.src; x.removeAttribute('data-src'); } return x.complete && x.naturalWidth ? Promise.resolve() : new Promise((r) => { x.addEventListener('load', r, { once: true }); x.addEventListener('error', r, { once: true }); setTimeout(r, 1200); }); };
-  const type = (d) => { const s = $('.fa__q span', d), t = s.dataset.t || (s.dataset.t = s.textContent); clearInterval(tid); if (!FX) return; s.setAttribute('aria-label', t); let n = 0; const put = () => { s.innerHTML = ''; const a = document.createElement('span'), b = document.createElement('span'); a.textContent = t.slice(0, n); b.textContent = t.slice(n); b.style.visibility = 'hidden'; s.append(a, b); if (n++ >= t.length) clearInterval(tid); }; put(); tid = setInterval(put, Math.min(38, 900 / t.length)); };
-  const show = async (i) => { if (i === cur) return; const was = cur; cur = i; ds.forEach((d, k) => { d.classList.toggle('on', k === i); d.inert = k !== i; }); tk.forEach((d, k) => d.classList.toggle('on', k === i)); $('.fa__n b', fa).textContent = i + 1; type(ds[i]); await get(i); if (cur !== i) return; im.forEach((x, k) => { x.classList.toggle('was', k === was); x.classList.toggle('on', k === i); }); if (low) low.src = im[i].src.replace('-1360', '-720');
-    if (FX) { const o = { duration: 620, easing: 'cubic-bezier(.7,0,.2,1)' }, h = edge.parentNode.offsetHeight; im[i].animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], o); edge.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: `translateY(${h}px)`, opacity: 1 }], o); } get(i + 1); };
-  const run = auto(fa, im.length, () => 4600, show); $$('[data-go]', fa).forEach((b) => b.addEventListener('click', () => run.step(+b.dataset.go))); tk.forEach((a, i) => a.addEventListener('click', (e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); run.go(i); })); swipe($('.fa__b', fa), (d) => run.step(d)); swipe($('.fa__i', fa), (d) => run.step(d)); once(fa, () => { get(0); get(1); type(ds[0]); }, '-10% 0px');
+// 2 ---- one search, three places: the search types itself, then the map, the list and the answer follow
+const pl = $('[data-pl]');
+if (pl && FX) {
+  const S = JSON.parse(pl.dataset.s), qs = $$('[data-q]', pl), say = (t) => qs.forEach((x) => (x.textContent = t)), names = $$('[data-n]', pl), ask = $('[data-ask]', pl), ans = $('[data-ans]', pl), me = $('.rs .me', pl), rest = $$('.rs li:not(.me)', pl); let k = 0, on = false, t = 0;
+  const wait = (ms) => new Promise((r) => { t = setTimeout(r, ms); }), rank = (p) => { me.style.setProperty('--y', p); rest.forEach((x, i) => x.style.setProperty('--y', i < p ? i : i + 1)); };
+  const fill = () => { const [, n, a, w] = S[k]; names.forEach((x) => (x.textContent = n)); ask.textContent = a; ans.innerHTML = ''; const b = document.createElement('b'); b.textContent = n; ans.append(b, ' '); for (const x of w.split(' ')) { const s = document.createElement('span'); s.textContent = x + ' '; ans.append(s); } };
+  const run = async () => { while (on) { await wait(4200); if (!on) return; pl.classList.add('wait'); rank(3); let s = S[k][0]; for (let i = s.length; i >= 0 && on; i--) { say(s.slice(0, i) || '\u200b'); await wait(16); } k = (k + 1) % S.length; s = S[k][0]; fill(); for (let i = 1; i <= s.length && on; i++) { say(s.slice(0, i)); await wait(46); } say(s); const sp = $$('span', ans); sp.forEach((x) => (x.style.opacity = 0)); await wait(160); pl.classList.remove('wait'); rank(2); setTimeout(() => rank(1), 420); setTimeout(() => rank(0), 840); sp.forEach((x, i) => setTimeout(() => (x.style.opacity = ''), 160 + i * 70)); } };
+  fill(); near($('.pl__g', pl), (v) => { if (v && !on) { on = true; run(); } else if (!v) { on = false; clearTimeout(t); say(S[k][0]); pl.classList.remove('wait'); rank(0); } }, '-8% 0px');
 }
 
-// 4 ---- the house: rooms light up one after another
-const hs = $('[data-hs]'); if (hs && FX) near(hs, (v) => { if (v && !hs.classList.contains('in')) hs.classList.add('in', 'go'); }, '-22% 0px');
+// 3 ---- the intro film: a silent loop in the frame, the frame grows as it comes up, the punchline waits a moment
+const iv = $('[data-iv]');
+if (iv && FX) { const box = $('.iv__v', iv), v = $('video', iv); near($('.iv__h', iv), (o) => { if (o) iv.classList.add('in'); }, '0px 0px -16% 0px'); progress(box, (p) => box.style.setProperty('--p', p.toFixed(3)), { from: 1, to: .38 }); near(box, (o) => { if (!o) return v.pause(); if (!v.src) { v.src = `${A}in2/loop-${ph() ? 'p' : 'l'}.mp4`; v.addEventListener('playing', () => box.classList.add('on'), { once: true }); } v.play().catch(() => {}); }, '10% 0px'); }
 
-// 5 ---- the towers: 100 windows each, lit on the render's own windows
+// 4 ---- six services: the panel under the pointer or the focus opens
+const sv = $('[data-sv]');
+if (sv) { const p = $$('.sv__p', sv), on = (x) => p.forEach((y) => y.classList.toggle('on', y === x)); p.forEach((x) => { x.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(x); }); x.addEventListener('focus', () => on(x)); }); if (FX) { let i = 0, hand = false, id = 0; sv.addEventListener('pointerenter', () => { hand = true; }); near(sv, (v) => { clearInterval(id); if (v) id = setInterval(() => { if (!hand && !sv.contains(document.activeElement)) on(p[(i = (i + 1) % p.length)]); }, 3400); }, '-20% 0px'); } }
+
+// 5 ---- the wall of client websites: an endless curved row you drag, swipe or step through
+const ws = $('[data-ws]');
+if (ws) {
+  const tr = $('.ws__t', ws), own = $$('.ws__c', tr), ds = $$('.ws__d', ws), n = own.length, E = 4, twin = (c) => { const d = c.cloneNode(true); d.classList.remove('on'); d.setAttribute('aria-hidden', 'true'); return d; };
+  tr.prepend(...own.slice(-E).map(twin)); tr.append(...own.slice(0, E).map(twin)); // the last windows also stand before the first ones and the other way round, so no end of the row is empty
+  const cs = $$('.ws__c', tr), mid = (c) => c.offsetLeft + c.offsetWidth / 2 - tr.clientWidth / 2; let cur = cs.findIndex((x) => x.classList.contains('on')), goal = cur, x0 = -1, still = 0, hold = false;
+  const to = (i, soft = true) => { goal = i; tr.scrollTo({ left: mid(cs[i]), behavior: soft && FX ? 'smooth' : 'instant' }); };
+  const lay = () => { const s = tr.scrollLeft, st = cs[1].offsetLeft - cs[0].offsetLeft; let b = 0, bd = 1e9; cs.forEach((c, i) => { const d = (mid(c) - s) / st, a = Math.abs(d); if (a < bd) { bd = a; b = i; } if (a < 5) { c.style.setProperty('--d', clamp(d, -3, 3).toFixed(3)); c.style.setProperty('--a', Math.min(a, 3).toFixed(3)); } }); if (b !== cur) { cur = b; const r = (b - E + n) % n; cs.forEach((c, i) => c.classList.toggle('on', i === b)); ds.forEach((d, i) => { d.classList.toggle('on', i === r); d.inert = i !== r; }); } };
+  const hop = (k) => { tr.scrollTo({ left: tr.scrollLeft + k * (cs[n].offsetLeft - cs[0].offsetLeft), behavior: 'instant' }); goal += k * n; x0 = tr.scrollLeft; lay(); }; // a full round further stand the same windows
+  const step = (d) => { goal = cur + clamp(goal + d - cur, -3, 3); if (goal < 1) hop(1); else if (goal > cs.length - 2) hop(-1); to(goal); };
+  once(ws, () => { to(cur, false); lay(); }, '80% 0px'); addEventListener('resize', () => { to(cur, false); lay(); }); tr.addEventListener('touchstart', () => (hold = true), { passive: true }); for (const t of ['touchend', 'touchcancel']) tr.addEventListener(t, () => (hold = false), { passive: true });
+  loop(ws, () => { const s = tr.scrollLeft; if (s !== x0) { x0 = s; still = 0; lay(); } else if (!hold && ++still === 8) { if (cur < E) hop(1); else if (cur >= E + n) hop(-1); goal = cur; } });
+  $$('[data-step]', ws).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step))); cs.forEach((c, i) => c.addEventListener('click', () => to(i))); tr.addEventListener('keydown', (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); step(d); } });
+}
+
+// 6 ---- reviews: a deck in James's hands; throw the top card aside for the next one
+const rv = $('[data-rv]');
+if (rv) {
+  const d = $('.rv__d', rv), cs = $$('.rv__c', d), n = cs.length; let top = 0, s = null, fin = null; near(rv, (v) => { if (v) rv.classList.add('in'); }, '-22% 0px');
+  const lay = () => cs.forEach((c, i) => { const k = (i - top + n) % n; c.style.setProperty('--k', k); c.inert = k > 0; });
+  const step = (dir) => { if (fin) fin(); if (dir < 0) { top = (top - 1 + n) % n; const c = cs[top]; if (FX) { c.classList.add('drag', 'fly-l'); c.offsetWidth; c.classList.remove('drag'); } lay(); c.offsetWidth; c.classList.remove('fly-l'); return; } const c = cs[top]; c.style.transform = ''; c.classList.remove('drag'); c.classList.add(dir === 2 ? 'fly-r' : 'fly-l'); const id = setTimeout(() => fin(), FX ? 260 : 0); fin = () => { clearTimeout(id); fin = null; top = (top + 1) % n; lay(); c.classList.add('drag'); c.classList.remove('fly-l', 'fly-r'); c.offsetWidth; c.classList.remove('drag'); }; }; // every click counts, also quick ones
+  $$('[data-step]', rv).forEach((b) => b.addEventListener('click', () => step(+b.dataset.step)));
+  d.addEventListener('pointerdown', (e) => { if (fin) fin(); s = e.clientX; d.setPointerCapture(e.pointerId); }); d.addEventListener('pointermove', (e) => { if (s === null) return; const x = e.clientX - s; cs[top].classList.add('drag'); cs[top].style.transform = `translateX(${x}px) rotate(${x * .035}deg)`; }); const end = (e) => { if (s === null) return; const x = e.clientX - s; s = null; cs[top].classList.remove('drag'); if (Math.abs(x) > 70) step(x < 0 ? 1 : 2); else cs[top].style.transform = ''; }; d.addEventListener('pointerup', end); d.addEventListener('pointercancel', end); lay();
+}
+
+// 7 ---- the towers: 100 windows each, lit on the render's own windows; pick a date, a tower and your own number of key phrases
 const tw = $('[data-tw]');
 if (tw) {
   const G = { l: [[5.05, 19.19, 26.52, 21.95, 26.52, 69.85, 5.05, 70.48], [38.95, 18.4, 61.05, 18.4, 61.05, 70.65, 38.95, 70.65], [73.48, 21.95, 94.95, 19.19, 94.95, 70.48, 73.48, 69.85]], p: [[7.54, 36.12, 30.9, 36.77, 30.9, 69.49, 7.54, 69.7], [38.11, 35.68, 61.89, 35.68, 61.89, 69.85, 38.11, 69.85], [69.1, 36.77, 92.46, 36.12, 92.46, 69.7, 69.1, 69.49]] };
   const quad = (q) => { const [x0, y0, x1, y1, x2, y2, x3, y3] = q, dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, D = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / D, h = (dx1 * sy - sx * dy1) / D; return (u, v) => { const w = g * u + h * v + 1; return [((x1 - x0 + g * x1) * u + (x3 - x0 + h * x3) * v + x0) / w, ((y1 - y0 + g * y1) * u + (y3 - y0 + h * y3) * v + y0) / w]; }; };
-  const cv = $('.tw__w canvas', tw), c = cv.getContext('2d'), bs = $$('.tw__m button', tw), W = .0706, HH = .0686, gx = (1 - 10 * W) / 9, gy = (1 - 10 * HH) / 9;
+  const cv = $('.tw__w canvas', tw), c = cv.getContext('2d'), bs = $$('.tw__m button', tw), ps = $$('.tw__n button', tw), pc = $('[data-pc]', tw), tx = $('[data-tx]', tw), rg = $('#twn'), hl = $('.seg__hl', tw), W = .0706, HH = .0686, gx = (1 - 10 * W) / 9, gy = (1 - 10 * HH) / 9;
   const win = []; let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   for (let t = 0; t < 3; t++) { const o = [...Array(100).keys()]; for (let i = 99; i; i--) { const j = Math.floor(rnd() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } o.forEach((k, r) => win.push({ t, r: r % 100, k, a: 0, d: 0 })); }
-  let lit = null, goalN = 0, t0 = 0, busy = false;
+  let lit = null, goalN = 0, t0 = 0, busy = false, pick = -1;
+  const WHERE = [["In the map results we measure your Google Business Profile.", 'in the map results'], ["In the organic results we measure the pages of your website.", 'in the organic results'], ['In AI answers we measure whether the answer names your business.', 'in AI answers']], WHEN = { 20: 'by day 90', 40: 'by day 180', 50: 'by the end of the first year' };
+  const say = () => { const n = goalN || 50; pc.textContent = (n === 50 ? '50%+' : n + '%'); tx.textContent = pick < 0 ? `of the key phrases you could rank for, on page one ${WHEN[n]}. Measured separately in all three places.` : `of the key phrases you could rank for, on page one ${WHEN[n]}. ${WHERE[pick][0]}`; ps.forEach((b, i) => b.setAttribute('aria-pressed', i === pick)); const v = +rg.value; $('[data-nn]', tw).textContent = v; $('[data-nr]', tw).textContent = Math.round(v * n / 100) + (n === 50 ? '+' : ''); rg.style.setProperty('--f', (v - 10) / 290 * 100 + '%'); const on = bs.find((b) => +b.dataset.n === n); hl.style.width = on.offsetWidth + 'px'; hl.style.transform = `translateX(${on.offsetLeft}px)`; };
   const path = (w, P) => { const x = (w.k % 10) * (W + gx), y = Math.floor(w.k / 10) * (HH + gy), e = .004; for (const [i, [a, b]] of [[x - e, y - e], [x + W + e, y - e], [x + W + e, y + HH + e], [x - e, y + HH + e]].entries()) { const [px, py] = P[w.t](a, b); c[i ? 'lineTo' : 'moveTo'](px / 100 * cv.width, py / 100 * cv.height); } c.closePath(); };
-  const draw = (now) => { const P = G[ph() ? 'p' : 'l'].map(quad); let more = false; c.clearRect(0, 0, cv.width, cv.height); const full = [], part = []; let sum = 0; for (const w of win) { const g = w.r < goalN ? 1 : 0, k = clamp((now - t0 - w.d) / 260); w.a = FX ? w.from + (g - w.from) * k : g; if (FX && k < 1) more = true; sum += w.a; if (w.a > .99) full.push(w); else if (w.a > .01) part.push(w); }
-    const go = (l, a) => { if (!l.length) return; c.save(); c.globalAlpha = a; c.beginPath(); l.forEach((w) => path(w, P)); c.clip(); c.drawImage(lit, 0, 0, cv.width, cv.height); c.restore(); }; go(full, 1); part.forEach((w) => go([w], w.a)); const y = ph() ? .775 : .825; c.save(); c.globalAlpha = Math.min(1, sum / 300 * 1.25); c.beginPath(); c.rect(0, cv.height * y, cv.width, cv.height * (1 - y)); c.clip(); c.drawImage(lit, 0, 0, cv.width, cv.height); c.restore(); if (more) requestAnimationFrame(draw); else busy = false; };
+  const draw = (now) => { const P = G[ph() ? 'p' : 'l'].map(quad); let more = false; c.clearRect(0, 0, cv.width, cv.height); const full = [], part = []; let sum = 0; for (const w of win) { const g = w.r < goalN ? 1 : 0, k = clamp((now - t0 - w.d) / 260); const dimmed = pick < 0 || pick === w.t ? 1 : .22; w.a = (FX ? w.from + (g - w.from) * k : g); w.s = (w.s ?? 1) + (dimmed - (w.s ?? 1)) * (FX ? .14 : 1); if (Math.abs(dimmed - w.s) > .01) more = true; if (FX && k < 1) more = true; sum += w.a; if (w.a * w.s > .99) full.push(w); else if (w.a * w.s > .01) part.push(w); }
+    const go = (l, a) => { if (!l.length) return; c.save(); c.globalAlpha = a; c.beginPath(); l.forEach((w) => path(w, P)); c.clip(); c.drawImage(lit, 0, 0, cv.width, cv.height); c.restore(); }; go(full, 1); const by = new Map(); part.forEach((w) => { const k = Math.round(w.a * w.s * 20) / 20; by.has(k) ? by.get(k).push(w) : by.set(k, [w]); }); by.forEach((l, a) => go(l, a)); const y = ph() ? .775 : .825; c.save(); c.globalAlpha = Math.min(1, sum / 300 * 1.25); c.beginPath(); c.rect(0, cv.height * y, cv.width, cv.height * (1 - y)); c.clip(); c.drawImage(lit, 0, 0, cv.width, cv.height); c.restore(); if (more) requestAnimationFrame(draw); else busy = false; };
   const paint = () => { if (!lit || busy) return; busy = true; requestAnimationFrame(draw); };
-  const set = (n) => { bs.forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n)); for (const w of win) { w.from = w.a; w.d = (w.r % 25) * 22 + w.t * 60; } goalN = n; t0 = performance.now(); paint(); };
-  win.forEach((w) => (w.from = 0)); let seq = []; bs.forEach((b) => b.addEventListener('click', () => { seq.forEach(clearTimeout); set(+b.dataset.n); })); new ResizeObserver(() => { if (fit(cv, 2.2e6)) paint(); }).observe(cv);
-  once(tw, async () => { const o = $('.tw__w img', tw); o.loading = 'eager'; const u = ph() ? 'towers/p1' : 'towers/l1', w = o.offsetWidth * Math.min(devicePixelRatio, 1.5); const src = (ph() ? [720, 1080] : [1280, 1920, 2400]).find((x) => x >= w * .85) || (ph() ? 1080 : 2400); lit = await loadImg(`${A}${u}-${src}.avif`).catch(() => loadImg(`${A}${u}-${ph() ? 720 : 1280}.webp`)); fit(cv, 2.2e6); if (!FX) { set(50); return; } let done = false; near($('.tw__b', tw), (v) => { if (!v || done) return; done = true; set(20); seq = [setTimeout(() => set(40), 1300), setTimeout(() => set(50), 2600)]; }, '-24% 0px'); }, '90% 0px');
+  const set = (n) => { bs.forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n)); for (const w of win) { w.from = w.a; w.d = (w.r % 25) * 22 + w.t * 60; } goalN = n; t0 = performance.now(); say(); paint(); };
+  win.forEach((w) => (w.from = 0)); let seq = []; bs.forEach((b) => b.addEventListener('click', () => { seq.forEach(clearTimeout); set(+b.dataset.n); })); ps.forEach((b, i) => b.addEventListener('click', () => { pick = pick === i ? -1 : i; say(); t0 = t0 || performance.now(); paint(); })); rg.addEventListener('input', say); new ResizeObserver(() => { say(); if (fit(cv, 2.2e6)) paint(); }).observe(cv);
+  const bring = async () => { const o = $('.tw__w img', tw); o.loading = 'eager'; const u = ph() ? 'towers/p1' : 'towers/l1', w = o.offsetWidth * Math.min(devicePixelRatio, 1.5); const src = (ph() ? [720, 1080] : [1280, 1920, 2400]).find((x) => x >= w * .85) || (ph() ? 1080 : 2400); lit = await loadImg(`${A}${u}-${src}.avif`).catch(() => loadImg(`${A}${u}-${ph() ? 720 : 1280}.webp`)); fit(cv, 2.2e6); }; once(tw, async () => { await bring(); PHONE.addEventListener('change', async () => { await bring(); say(); paint(); }); if (!FX) { set(50); return; } let done = false; near($('.tw__b', tw), (v) => { if (!v || done) return; done = true; set(20); seq = [setTimeout(() => set(40), 1300), setTimeout(() => set(50), 2600)]; }, '-24% 0px'); }, '90% 0px');
 }
 
-// 6 ---- reviews on their steps
-const rv = $('[data-rv]');
-if (rv) { const q = $$('.rv__q blockquote', rv), b = $$('.rv__s button', rv), run = auto(rv, q.length, (i) => 3200 + q[i].textContent.length * 26, (i) => { q.forEach((x, k) => { x.classList.toggle('on', k === i); x.inert = k !== i; }); b.forEach((x, k) => { x.classList.toggle('on', k === i); x.setAttribute('aria-pressed', k === i); }); }); b.forEach((x, i) => x.addEventListener('click', () => run.go(i))); swipe($('.rv__q', rv), (d) => run.step(d)); }
 
-// 7 ---- page two: a lamp that swings by itself and follows the pointer
-const p2 = $('[data-p2]');
-if (p2 && FX) once(p2, () => { const m = ph(), cv = $('canvas', p2), c = cv.getContext('2d', { alpha: false }), fr = frames(13, (i) => `${A}lamp/${m ? 'p' : 'l'}/${two(i)}.webp`, [6], 4), [ox, oy] = m ? [.5, .82] : [.7, 0]; let a = 0, v = 0, aim = null, last = 0, f0 = -1; new ResizeObserver(() => { if (fit(cv, 1.6e6)) f0 = -1; }).observe(cv); p2.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') aim = Math.round((clamp((e.clientX / innerWidth - .25) / .75) * 2 - 1) * 6) / 6; }); p2.addEventListener('pointerleave', () => (aim = null));
-  loop(p2, (t) => { const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; const g = aim === null ? Math.sin(t / 1000 * 1.25) * .82 : aim; v += ((g - a) * 9 - v * 3.1) * dt; a = clamp(a + v * dt, -1, 1); const f = 6 + a * 6; if (Math.abs(f - f0) < .03) return; const x = fr.at(f); if (!x) return; f0 = f; play(c, x, ox, oy); p2.classList.add('live'); }); }, '60% 0px');
+// 8 ---- questions: the open question brings up James's film about it
+const qa = $('[data-qa]');
+if (qa) { const f = $$('.qa__f', qa), a = $('.qa__v>a', qa); $$('details', qa).forEach((x, i) => x.addEventListener('toggle', () => { if (!x.open) return; const s = f[i]; f.forEach((y) => y.classList.toggle('on', y === s)); a.href = a.href.replace(/[^/]+\.mp4$/, s.dataset.s + '.mp4'); a.dataset.video = s.dataset.s; a.dataset.title = $('[data-qt]', qa).textContent = s.dataset.t; $('[data-ql]', qa).textContent = s.dataset.l + ' with James'; })); }
 
-// 8 ---- the founder hall: real depth behind, the magazine closer to the eye
-const fo = $('.fo__s'); if (fo && FX) ready(() => once(fo, () => depth(fo), '30% 0px'));
-const mg = $('.fo__m'); if (mg && FX) loop(mg.parentNode, () => { const r = mg.parentNode.getBoundingClientRect(); mg.style.setProperty('--py', `${clamp((r.top + r.height / 2 - innerHeight / 2) / innerHeight, -1, 1) * 46}px`); });
-idle(() => {});
+// 9 ---- the magazine: turn it with the mouse or a finger; the light runs over the cover as it moves
+const mz = $('[data-mz]');
+if (mz) { let x = -20, y = 0, gx = -20, gy = 0, dr = null, hand = 0; const box = mz.closest('.fo__m'), put = () => { mz.style.setProperty('--rx', x.toFixed(2)); mz.style.setProperty('--ry', y.toFixed(2)); mz.style.setProperty('--sh', (50 + x * 1.9).toFixed(1) + '%'); }; put();
+  if (FX) { box.addEventListener('pointermove', (e) => { const r = box.getBoundingClientRect(); if (dr) { gx = clamp(dr[1] + (e.clientX - dr[0]) * .22, -52, 40); } else if (e.pointerType === 'mouse') { gx = ((e.clientX - r.left) / r.width - .5) * 56; gy = -((e.clientY - r.top) / r.height - .5) * 14; } else return; hand = performance.now(); }); mz.addEventListener('pointerdown', (e) => { dr = [e.clientX, gx]; mz.setPointerCapture(e.pointerId); }); for (const t of ['pointerup', 'pointercancel']) mz.addEventListener(t, () => (dr = null)); loop(mz, (t) => { if (!dr && t - hand > 2600) { gx = -8 + Math.sin(t / 1500) * 21; gy = Math.sin(t / 2100) * 2.4; } x += (gx - x) * .07; y += (gy - y) * .07; put(); }); } }
+
+// 10 --- your field: the trades take turns
+const wy = $('[data-wy]'); if (wy && FX) { const s = [...wy.children]; let i = 0, id = 0; near(wy, (v) => { clearInterval(id); if (v) id = setInterval(() => { s[i].classList.remove('on'); i = (i + 1) % s.length; s[i].classList.add('on'); }, 2600); }); }
