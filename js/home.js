@@ -31,7 +31,7 @@ if (fly && FX) {
     const k = p < .12 ? -1 : p < .3 ? 0 : p < .48 ? 1 : p < .66 ? 2 : -1; plate.classList.toggle('on', p > .09 && p < .66); if (k !== cap) { cap = k; caps.forEach((x, i) => x.classList.toggle('on', i === k)); list.classList.toggle('on', k >= 0); }
     const r = 10 - Math.round(clamp((p - .03) / .42) * 9); if (r !== pos) { pos = r; num.textContent = r; }
     veil.style.opacity = ease(clamp((p - .70) / .30)) * .62; dirty = false;
-    const w = clamp((p - .76) / .195), o = ease(clamp(w / .3)) * (1 - ease(clamp((w - .84) / .16))); hello.style.opacity = o; hello.style.visibility = o ? 'visible' : 'hidden'; hello.style.transform = `translateY(-50%) scale(${.8 + w * .3})`; hi.forEach((s, i) => (s.style.transform = `translateX(${(i ? 1 : -1) * (1 - ease(clamp(w / .5))) * 34}%)`)); // through the glass: the two halves of the greeting close up
+    const w = clamp((p - .76) / .195), o = ease(clamp(w / .3)); hello.style.opacity = o; hello.style.visibility = o ? 'visible' : 'hidden'; hello.style.transform = `translateY(-50%) scale(${.8 + w * .3})`; hi.forEach((s, i) => (s.style.transform = `translateX(${(i ? 1 : -1) * (1 - ease(clamp(w / .5))) * 34}%)`)); // through the glass: the two halves of the greeting close up
   });
 }
 
