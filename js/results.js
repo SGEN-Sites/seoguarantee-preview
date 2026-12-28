@@ -7,13 +7,14 @@ const co = $('[data-co]');
 if (co && FX) {
   const pin = $('.co__pin', co), cam = $('.co__cam', co), ws = $$('.co__w', co), bars = $$('.co__bar', co), end = $('.co__end', co), txt = $('.co__t', co), line = $('.co__p', co), hd = $('.hd'); let W, S, P, u, X, o0, x = -1, t0 = 0, px = 0, tx = 0;
   const size = () => { W = pin.clientWidth; S = pin.clientHeight; const ph = PHONE.matches; u = ph ? W / 660 : S / 744; P = ph ? W * 2.3 : S * 1.34; X = W * (ph ? .64 : .53); o0 = 50 - (parseFloat(getComputedStyle(co).getPropertyValue('--tb')) / 2 + 32) / S * 100; }; size(); new ResizeObserver(size).observe(pin);
+  let go = 0; const rest = () => { if (go) return; go = performance.now(); co.classList.add('go'); $$('.co__w img', co).forEach((i) => (i.loading = 'eager')); }, soon = () => setTimeout(rest, 1900); D.readyState === 'complete' ? soon() : addEventListener('load', soon, { once: true }); addEventListener('scroll', rest, { once: true, passive: true });
   if (matchMedia('(hover:hover)').matches) co.addEventListener('pointermove', (e) => { tx = (e.clientX / innerWidth - .5) * 90; }, { passive: true });
   loop(co, (t) => {
     t0 ||= t; const r = co.getBoundingClientRect(), g = clamp((hd.offsetHeight - r.top) / Math.max(1, r.height - S)); if (x < 0) x = g; x += (g - x) * .13; px += (tx - px) * .05;
     const k = clamp((t - t0) / 1500), drift = -900 * u * (1 - k) ** 3 + Math.sin((t - t0) / 5200) * 26 * u * (1 - x), c = x * (.2 * P + 700 * u * 5.72) + drift, f = smooth(.015, .17, x), ph = PHONE.matches;
     co.style.setProperty('--f', f.toFixed(3)); const q = px.toFixed(0) + 'px'; if (co._q !== q) { co._q = q; co.style.setProperty('--px', q); } if (ph) co.style.setProperty('--oy', mix(o0, 45, f).toFixed(2) + '%'); else co.style.removeProperty('--oy');
     cam.style.transform = `translate3d(0,0,${c.toFixed(1)}px)`; const a = mix(ph ? 2 : 1.62, 2.8, f) * P, b = mix(ph ? 3.6 : 2.5, 5, f) * P, a2 = ph ? a : mix(1.62, 1.8, f) * P, b2 = ph ? b : mix(2.5, 2.8, f) * P, out = P * X / (W / 2) * .86;
-    for (const w of ws) { const d = 1.2 * P + 700 * u * w.dataset.n - c, o = d + 312 * u < out ? 0 : (ph ? 1 : smooth(.9 * P, 1.18 * P, d)) * (1 - smooth(a2, b2, d)), no = o < .012; if (w._no !== no) { w._no = no; w.style.display = no ? 'none' : ''; } if (!no) w.style.opacity = o.toFixed(3); }
+    for (const w of ws) { const d = 1.2 * P + 700 * u * w.dataset.n - c, o = d + 312 * u < out ? 0 : (ph ? 1 : smooth(.9 * P, 1.18 * P, d)) * (1 - smooth(a2, b2, d)), no = o < .012; if (w._no !== no) { w._no = no; w.style.display = no ? 'none' : ''; } if (!no) w.style.opacity = (w.dataset.n > 2 ? o * (go ? clamp((t - go) / 700) : 0) : o).toFixed(3); }
     bars.forEach((w, i) => { const d = 1.2 * P + 700 * u * i - 350 * u - c, o = d < P * .12 ? 0 : 1 - smooth(a, b, d); w.style.opacity = o.toFixed(3); });
     end.style.opacity = (f * mix(.55, 1, smooth(.15, .6, x))).toFixed(3); const o = 1 - smooth(.008, .1, x); txt.style.opacity = o.toFixed(3); txt.style.transform = `scale(${(1 + x * 1.6).toFixed(4)})`; txt.style.visibility = o < .02 ? 'hidden' : ''; line.style.opacity = (smooth(.12, .2, x) * (1 - smooth(.78, .88, x))).toFixed(3);
   });
